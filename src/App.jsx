@@ -12,8 +12,11 @@ const MAX_WIDTH = 480
 
 function Layout({ theme, onToggleTheme }) {
   const [sidebarWidth, setSidebarWidth] = useState(260)
+  const [isZen, setIsZen] = useState(false)
   const isResizing = useRef(false)
   const { focusSearch } = useSearch()
+
+  const toggleZen = useCallback(() => setIsZen((v) => !v), [])
 
   const onMouseDown = useCallback(() => {
     isResizing.current = true
@@ -40,21 +43,30 @@ function Layout({ theme, onToggleTheme }) {
     }
   }, [])
 
-  // Ctrl+K → focus search
   useEffect(() => {
     const handler = (e) => {
+      const tag = document.activeElement?.tagName
+      const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable
+
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault()
         focusSearch()
+        return
+      }
+      if (e.key === 'z' && !isInput && !e.ctrlKey && !e.metaKey) {
+        toggleZen()
+      }
+      if (e.key === 'Escape' && isZen) {
+        setIsZen(false)
       }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [focusSearch])
+  }, [focusSearch, toggleZen, isZen])
 
   return (
-    <div className="layout">
-      <Sidebar width={sidebarWidth} theme={theme} onToggleTheme={onToggleTheme} />
+    <div className={`layout${isZen ? ' layout--zen' : ''}`}>
+      <Sidebar width={sidebarWidth} theme={theme} onToggleTheme={onToggleTheme} onToggleZen={toggleZen} isZen={isZen} />
       <div className="resize-handle" onMouseDown={onMouseDown} />
       <main className="content-area">
         <Suspense fallback={null}>
@@ -64,6 +76,14 @@ function Layout({ theme, onToggleTheme }) {
           </Routes>
         </Suspense>
       </main>
+      {isZen && (
+        <button className="zen-exit-btn" onClick={() => setIsZen(false)} title="Exit zen (Z)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/>
+          </svg>
+        </button>
+      )}
+      <div className="version-badge">v{__APP_VERSION__}</div>
     </div>
   )
 }

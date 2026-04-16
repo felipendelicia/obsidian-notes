@@ -121,6 +121,20 @@ function stripMarkdown(content) {
     .trim()
 }
 
+export function getNotePreview(href) {
+  // href = /note/Folder/Note%20Name → decode → Folder/Note Name
+  const urlPath = href
+    .replace(/^\/note\//, '')
+    .split('/')
+    .map(decodeURIComponent)
+    .join('/')
+  const note = getNoteByPath(urlPath)
+  if (!note) return null
+  const title = urlPath.split('/').pop()
+  const text = stripMarkdown(note.content).slice(0, 300)
+  return { title, text }
+}
+
 export function getContentSnippet(content, query) {
   const text = stripMarkdown(content)
   const idx = text.toLowerCase().indexOf(query.toLowerCase())
@@ -163,14 +177,16 @@ export function buildTree() {
     const relPath = toRelPath(globPath)
     const parts = relPath.split('/')
     let node = root
+    let accPath = ''
     parts.forEach((part, i) => {
       const isFile = i === parts.length - 1
+      accPath = accPath ? `${accPath}/${part}` : part
       if (isFile) {
         const title = part.replace(/\.md$/, '')
         node.children.push({ name: title, type: 'file', urlPath: noteUrl(relPath), relPath: relPath.replace(/\.md$/, '') })
       } else {
         let folder = node.children.find((c) => c.type === 'folder' && c.name === part)
-        if (!folder) { folder = { name: part, type: 'folder', children: [] }; node.children.push(folder) }
+        if (!folder) { folder = { name: part, type: 'folder', folderPath: accPath, children: [] }; node.children.push(folder) }
         node = folder
       }
     })

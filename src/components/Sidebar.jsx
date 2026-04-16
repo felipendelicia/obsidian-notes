@@ -1,10 +1,23 @@
-import { useState, useMemo, useRef, useCallback } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { buildTree, getAllNotes, getContentSnippet } from '../utils/notes.js'
 import { useSearch } from '../context/SearchContext.jsx'
 
 const tree = buildTree()
 const allNotes = getAllNotes()
+
+const FOLDER_STATE_KEY = 'folderOpenState'
+
+function loadFolderState() {
+  try { return JSON.parse(localStorage.getItem(FOLDER_STATE_KEY)) ?? {} }
+  catch { return {} }
+}
+
+function saveFolderOpen(folderPath, open) {
+  const state = loadFolderState()
+  state[folderPath] = open
+  localStorage.setItem(FOLDER_STATE_KEY, JSON.stringify(state))
+}
 
 function flattenTree(nodes, acc = []) {
   for (const node of nodes) {
@@ -55,7 +68,7 @@ function MoonIcon() {
 }
 
 function TreeNode({ node, depth = 0, activeRelPath }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(() => loadFolderState()[node.folderPath] ?? false)
   const navigate = useNavigate()
 
   if (node.type === 'file') {
@@ -75,12 +88,18 @@ function TreeNode({ node, depth = 0, activeRelPath }) {
     )
   }
 
+  const toggle = () => {
+    const next = !open
+    setOpen(next)
+    saveFolderOpen(node.folderPath, next)
+  }
+
   return (
     <div className="tree-node">
       <div
         className="tree-row"
         style={{ paddingLeft: `${8 + depth * 12}px` }}
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         title={node.name}
       >
         <CaretIcon open={open} />
@@ -112,7 +131,15 @@ function highlightText(text, query) {
   )
 }
 
-export default function Sidebar({ width, theme, onToggleTheme }) {
+function ZenIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+      <path d="M1.5 1a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4A1.5 1.5 0 0 1 1.5 0h4a.5.5 0 0 1 0 1h-4zM10 .5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 16 1.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5zM.5 10a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 0 14.5v-4a.5.5 0 0 1 .5-.5zm15 0a.5.5 0 0 1 .5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5z"/>
+    </svg>
+  )
+}
+
+export default function Sidebar({ width, theme, onToggleTheme, onToggleZen, isZen }) {
   const urlPath = useParams()['*'] ?? ''
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(-1)
@@ -156,9 +183,14 @@ export default function Sidebar({ width, theme, onToggleTheme }) {
     <aside className="sidebar" style={{ width, minWidth: width }}>
       <div className="sidebar-header">
         <span className="sidebar-header-title">Notas de Felipe</span>
-        <button className="theme-toggle" onClick={onToggleTheme} title="Toggle theme">
-          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-        </button>
+        <div style={{ display: 'flex', gap: '2px' }}>
+          <button className="theme-toggle" onClick={onToggleZen} title="Zen mode (Z)">
+            <ZenIcon />
+          </button>
+          <button className="theme-toggle" onClick={onToggleTheme} title="Toggle theme">
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
+        </div>
       </div>
 
       <div className="sidebar-search-wrap">

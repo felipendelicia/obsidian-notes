@@ -41,12 +41,16 @@ while IFS= read -r -d '' file; do
     echo "  + $rel_path"
     SYNCED=$((SYNCED + 1))
 
-    # Extract ![[image]] wikilink embeds
-    while IFS= read -r img; do
-      found_img=$(find "$VAULT_PATH" -name "$(basename "$img")" -type f 2>/dev/null | head -1)
+    # Extract ![[image]] and ![[image|size]] wikilink embeds
+    while IFS= read -r img_raw; do
+      # Strip optional |alias or |size suffix: "img.png|300" → "img.png"
+      img="${img_raw%%|*}"
+      img="$(basename "$img")"
+      [[ -z "$img" ]] && continue
+      found_img=$(find "$VAULT_PATH" -iname "$img" -type f 2>/dev/null | head -1)
       if [[ -n "$found_img" ]]; then
-        cp "$found_img" "$IMAGES_DIR/$(basename "$img")"
-        echo "    img: $(basename "$img")"
+        cp "$found_img" "$IMAGES_DIR/$img"
+        echo "    img: $img"
       else
         echo "    WARN: image not found: $img"
       fi
@@ -54,12 +58,13 @@ while IFS= read -r -d '' file; do
 
     # Extract standard markdown images ![alt](path)
     while IFS= read -r img; do
-      # Skip external URLs
       [[ "$img" =~ ^https?:// ]] && continue
-      found_img=$(find "$VAULT_PATH" -name "$(basename "$img")" -type f 2>/dev/null | head -1)
+      img="$(basename "$img")"
+      [[ -z "$img" ]] && continue
+      found_img=$(find "$VAULT_PATH" -iname "$img" -type f 2>/dev/null | head -1)
       if [[ -n "$found_img" ]]; then
-        cp "$found_img" "$IMAGES_DIR/$(basename "$img")"
-        echo "    img: $(basename "$img")"
+        cp "$found_img" "$IMAGES_DIR/$img"
+        echo "    img: $img"
       else
         echo "    WARN: image not found: $img"
       fi
