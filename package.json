@@ -1,0 +1,30 @@
+{
+  "name": "obsidian-notes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "sync": "bash sync-notes.sh",
+    "publish": "bash sync-notes.sh && vite build && ./node_modules/.bin/netlify deploy --prod --dir=dist"
+  },
+  "dependencies": {
+    "github-slugger": "^2.0.0",
+    "katex": "^0.16.45",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-markdown": "^9.0.1",
+    "react-router-dom": "^6.28.0",
+    "rehype-katex": "^7.0.1",
+    "rehype-slug": "^6.0.0",
+    "remark-gfm": "^4.0.0",
+    "remark-math": "^6.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "netlify-cli": "^24.11.3",
+    "vite": "^5.4.11"
+  }
+}
